@@ -232,7 +232,7 @@ const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(ra
    vertices.push(p.x+sideVec.x*width/2,p.y,p.z+sideVec.z*width/2);
    vertices.push(p.x-sideVec.x*width/2,p.y,p.z-sideVec.z*width/2);
    uvs.push(0,t*18,1,t*18);
-   if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+   if(i<segments){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
@@ -249,7 +249,7 @@ const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(ra
  // Mountain foothill route: a long scenic bend around the foothills and a high lookout.
  const mountainRoute=addRibbonRoad([[0,-280],[-55,-365],[-150,-445],[-285,-500],[-430,-535],[-570,-600],[-675,-710],[-650,-825],[-545,-900],[-400,-930],[-275,-875],[-190,-790],[-100,-690],[0,-610],[95,-520],[145,-420],[0,-280]],9,scenicRoadMat,.07,300);
  // Coastal promenade follows the beach edge and joins the causeway.
- const coastRoute=addRibbonRoad([[560,115],[650,170],[760,205],[900,220],[1050,205],[1180,160],[1260,95],[1290,25],[1240,-55],[1140,-100],[1000,-110],[860,-80],[740,-20],[650,55],[560,115]],8,scenicRoadMat,.075,260);
+ const coastRoute=addRibbonRoad([[560,0],[560,60],[560,115],[650,170],[760,205],[900,220],[1050,205],[1180,160],[1260,95],[1290,25],[1240,-55],[1140,-100],[1000,-110],[860,-80],[740,-20],[650,55],[560,115]],8,scenicRoadMat,.075,260);
  // Pale edge lines make the narrower scenic roads legible at speed.
  function addRoadEdge(curve,width,y=.09){
   for(const sign of [-1,1]){
