@@ -134,7 +134,7 @@ const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
   const box=new THREE.Mesh(signalBoxGeo,signalCaseMat);box.position.set(x,3.45,z);scene.add(box);
   const bulbs=[];
   for(let i=0;i<3;i++){const bulb=new THREE.Mesh(bulbGeo,signalMats[i]);bulb.position.set(x,3.88-i*.42,z+.225);scene.add(bulb);bulbs.push(bulb)}
-  signalBulbs.push(bulbs);
+  signalBulbs.push({bulbs,axis:(sx===sz?'x':'z')});
  }
 
  // Stop bars before each pedestrian crossing.
@@ -193,18 +193,63 @@ car.position.set(0,0,5);
   if(axis==='x'){group.position.set(position,0,lane);group.rotation.y=direction>0?Math.PI/2:-Math.PI/2;}
   else{group.position.set(lane,0,position);group.rotation.y=direction>0?Math.PI:0;}
   scene.add(group);
-  traffic.push({group,axis,direction,speed:5+trafficRand()*5});
+  const cruiseSpeed=5+trafficRand()*5;
+  traffic.push({group,axis,direction,speed:cruiseSpeed,cruiseSpeed});
  }
  for(const axis of ['x','z'])for(const direction of [-1,1])for(let i=0;i<5;i++){
   const lane=direction>0?-5.3:5.3;
   makeTrafficCar(axis,direction,lane,-255+i*102+trafficRand()*28,Math.floor(trafficRand()*trafficColors.length));
  }
+ function trafficSignalState(axis){
+  const phase=signalClock.getElapsedTime()%18;
+  if(axis==='x'){
+   if(phase<7.5)return 'green';
+   if(phase<9)return 'yellow';
+   return 'red';
+  }
+  if(phase<9.5)return 'red';
+  if(phase<17)return 'green';
+  return 'yellow';
+ }
  function updateTraffic(dt){
   for(const vehicle of traffic){
    const key=vehicle.axis==='x'?'x':'z';
+   const pos=vehicle.group.position[key];
+   const stopAt=vehicle.direction>0?-7:7;
+   const distanceToStop=(stopAt-pos)*vehicle.direction;
+   let targetSpeed=vehicle.cruiseSpeed;
+   const signal=trafficSignalState(vehicle.axis);
+   if(distanceToStop>-1&&distanceToStop<24&&signal!=='green'){
+    targetSpeed=Math.min(targetSpeed,Math.max(0,(distanceToStop-2)*.9));
+   }
+   // Follow the nearest vehicle travelling in the same lane and direction.
+   for(const other of traffic){
+    if(other===vehicle||other.axis!==vehicle.axis||other.direction!==vehicle.direction)continue;
+    const laneGap=Math.abs((vehicle.axis==='x'?other.group.position.z:other.group.position.x)-
+                           (vehicle.axis==='x'?vehicle.group.position.z:vehicle.group.position.x));
+    if(laneGap>1.8)continue;
+    let gap=(other.group.position[key]-pos)*vehicle.direction;
+    if(gap<0)gap+=630;
+    if(gap>0&&gap<13)targetSpeed=Math.min(targetSpeed,Math.max(0,(gap-4)*1.25));
+   }
+   const rate=targetSpeed<vehicle.speed?5:1.6;
+   vehicle.speed+= (targetSpeed-vehicle.speed)*Math.min(1,rate*dt);
    vehicle.group.position[key]+=vehicle.direction*vehicle.speed*dt;
    if(vehicle.group.position[key]>315)vehicle.group.position[key]=-315;
    if(vehicle.group.position[key]<-315)vehicle.group.position[key]=315;
+  }
+  // Low-cost player/traffic collision response in the XZ plane.
+  for(const vehicle of traffic){
+   const dx=car.position.x-vehicle.group.position.x,dz=car.position.z-vehicle.group.position.z;
+   const distance=Math.hypot(dx,dz);
+   if(distance<2.8){
+    speed*=Math.pow(.12,dt*7);
+    if(distance>.001){
+     const push=(2.8-distance)*.45;
+     car.position.x+=(dx/distance)*push;
+     car.position.z+=(dz/distance)*push;
+    }
+   }
   }
  }
 
@@ -215,13 +260,15 @@ let speed=0,heading=0,started=false;document.querySelector('#play').onclick=()=>
 const clock=new THREE.Clock();
 const signalClock=new THREE.Clock();
 function updateTrafficSignals(){
- const phase=signalClock.getElapsedTime()%18;
- const active=phase<8?0:phase<10?1:2;
- signalBulbs.forEach(bulbs=>bulbs.forEach((bulb,i)=>{
-  const on=i===active;
-  bulb.material.emissiveIntensity=on?1.8:.06;
-  bulb.scale.setScalar(on?1.08:1);
- }));
+ signalBulbs.forEach(({bulbs,axis})=>{
+  const state=trafficSignalState(axis);
+  const active=state==='red'?0:state==='yellow'?1:2;
+  bulbs.forEach((bulb,i)=>{
+   const on=i===active;
+   bulb.material.emissiveIntensity=on?1.8:.06;
+   bulb.scale.setScalar(on?1.08:1);
+  });
+ });
 }
 
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);updateTrafficSignals();updateTraffic(dt);
