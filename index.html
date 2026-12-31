@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b12"><title>SILVER RACING — Open City Drive</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b12;color:#fff;font-family:Arial,sans-serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
+#brand{position:fixed;top:18px;left:18px;z-index:3;letter-spacing:4px;font-weight:900;font-size:15px;text-shadow:0 2px 12px #000}#brand span{color:#d5b45b}
+#hud{position:fixed;right:18px;top:16px;text-align:right;z-index:3;text-shadow:0 2px 10px #000}#speed{font-size:38px;font-weight:800;line-height:1}#unit{font-size:10px;letter-spacing:3px;color:#d5b45b}#gear{font-size:13px;margin-top:7px;color:#ddd}
+#hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);font-size:11px;letter-spacing:1px;color:#eee9;z-index:3;text-shadow:0 2px 8px #000}
+#controls{position:fixed;inset:auto 0 20px;display:flex;justify-content:space-between;align-items:end;padding:0 20px;z-index:4;pointer-events:none}
+.cluster{display:flex;gap:10px;align-items:end;pointer-events:auto}.ctrl{width:66px;height:66px;border:1px solid #ffffff55;border-radius:18px;background:#111a;color:#fff;font-size:20px;font-weight:bold;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0008;user-select:none;-webkit-user-select:none;touch-action:none}.ctrl:active,.ctrl.active{background:#c9a64d;color:#101010}.ctrl.small{width:54px;height:54px;font-size:12px}.ctrl span{display:block;font-size:9px;letter-spacing:1px;margin-top:3px}
+#start{position:fixed;inset:0;display:grid;place-items:center;z-index:5;background:linear-gradient(180deg,#050810bb,#05081088);transition:opacity .5s}#start.hidden{opacity:0;pointer-events:none}.panel{text-align:center;padding:30px 26px;border:1px solid #d5b45b66;background:#080b12cc;backdrop-filter:blur(14px);border-radius:22px;max-width:90vw}.panel h1{font-size:clamp(28px,8vw,52px);letter-spacing:5px;margin:0 0 8px}.panel h1 b{color:#d5b45b}.panel p{color:#c7c9d0;font-size:13px;line-height:1.6}.gold{border:0;border-radius:30px;padding:14px 34px;background:linear-gradient(120deg,#9e7b32,#f1d27b);font-weight:900;letter-spacing:2px;color:#17130a;font-size:13px}
+@media(min-width:800px){#controls{padding:0 40px 30px}.ctrl{width:72px;height:72px}#hint{top:auto;bottom:25px}}
+</style>
+</head>
+<body><div id="game"></div>
+<div id="brand">SILVER <span>RACING</span></div><div id="hint">FREE ROAM • CITY DRIVE</div>
+<div id="hud"><div id="speed">000</div><div id="unit">KM/H</div><div id="gear">GEAR · D</div></div>
+<div id="controls">
+ <div class="cluster"><button class="ctrl" data-key="left">◀<span>LEFT</span></button><button class="ctrl" data-key="right">▶<span>RIGHT</span></button></div>
+ <div class="cluster"><button class="ctrl small" data-key="reverse">R<span>REVERSE</span></button><button class="ctrl" data-key="brake">Ⅱ<span>BRAKE</span></button><button class="ctrl" data-key="gas">▲<span>GAS</span></button></div>
+</div>
+<div id="start"><div class="panel"><h1>SILVER <b>RACING</b></h1><p>OPEN CITY · FREE DRIVE<br>Explore the city behind the wheel.</p><button class="gold" id="play">START DRIVING</button><p>Touch controls or WASD / arrow keys</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9bd);scene.fog=new THREE.Fog(0x91a9bd,100,390);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x59606a,2.1));const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-80,130,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-120;sun.shadow.camera.right=120;sun.shadow.camera.top=120;sun.shadow.camera.bottom=-120;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const asphalt=mat(0x30353b),side=mat(0x777d82),line=mat(0xe5e0c8),glass=mat(0x142b3b,.2,.5);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),mat(0x59675b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(650,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
+const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
+for(let i=-300;i<=300;i+=12){let dash=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.18),line);dash.position.set(i,.03,0);scene.add(dash);let d2=dash.clone();d2.position.set(0,.031,i);d2.rotation.y=Math.PI/2;scene.add(d2)}
+// City blocks: varied towers, low-rise buildings, windows and roadside trees.
+let seed=9321;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const buildings= new THREE.Group();scene.add(buildings);
+for(let x=-270;x<=270;x+=30)for(let z=-270;z<=270;z+=30){if(Math.abs(x)<23||Math.abs(z)<23)continue;
+ const w=12+rand()*9,d=12+rand()*9,h=7+rand()*38;
+ const colors=[0x747d87,0x9b9b95,0x586776,0xb0a99a,0x5d626b];const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(colors[Math.floor(rand()*colors.length)],.85));b.position.set(x+w/2,h/2,z+d/2);b.castShadow=true;b.receiveShadow=true;buildings.add(b);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.3,.35,d+.3),mat(0x343b43));roof.position.set(b.position.x,h+.15,b.position.z);buildings.add(roof);
+ const winmat=mat(0x263e50,.3,.25);
+ for(let yy=3;yy<h-2;yy+=3.5)for(let xx=-w/2+1.5;xx<w/2-1;xx+=3){for(const face of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.35,.08),winmat);win.position.set(b.position.x+xx,yy,b.position.z+face*(d/2+.05));buildings.add(win)}}
+}
+const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(rand()-.5)*500,z=(rand()-.5)*500;if(Math.abs(x)<17||Math.abs(z)<17)continue;let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.2,6),trunk);t.position.set(x,1.1,z);scene.add(t);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.5+rand(),7,6),treeMat);crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown)}
+// Silver sports coupe assembled from simple 3D body parts.
+const car=new THREE.Group();scene.add(car);const silver=mat(0xb9c2ca,.24,.82),dark=mat(0x101820,.24,.35);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.62,4.35),silver);body.position.y=.78;body.castShadow=true;car.add(body);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(2.08,.22,1.2),silver);hood.position.set(0,1.12,-1.35);car.add(hood);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.68,.78,2.05),glass);cabin.position.set(0,1.38,.25);cabin.castShadow=true;car.add(cabin);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.25),silver);roof.position.set(0,1.8,.22);car.add(roof);
+const wheels=[];for(const x of [-1.08,1.08])for(const z of [-1.42,1.42]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,20),mat(0x111216,.8));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;car.add(wheel);wheels.push(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,12),mat(0xb9bec5,.25,.9));hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub)}
+for(const x of [-.72,.72]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.08),mat(0xf7f0d7,.25));lamp.position.set(x,.9,-2.2);car.add(lamp)}
+car.position.set(0,0,5);
+const keys={left:false,right:false,gas:false,brake:false,reverse:false};const set=(k,v)=>keys[k]=v;
+document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();set(k,true);btn.classList.add('active')},up=e=>{e.preventDefault();set(k,false);btn.classList.remove('active')};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))});
+const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyR:'reverse'};addEventListener('keydown',e=>{if(map[e.code]){keys[map[e.code]]=true;e.preventDefault()}});addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
+let speed=0,heading=0,started=false;document.querySelector('#play').onclick=()=>{started=true;document.querySelector('#start').classList.add('hidden')};
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+if(started){const accel=keys.gas?18:keys.reverse?-11:0;speed+=accel*dt;if(keys.brake)speed*=Math.pow(.08,dt);speed*=Math.pow(.985,dt);speed=THREE.MathUtils.clamp(speed,-13,48);const steer=(keys.left?1:0)-(keys.right?1:0);heading+=steer*dt*(.65+Math.abs(speed)*.025)*Math.sign(speed||1);car.rotation.y=heading;car.position.x-=Math.sin(heading)*speed*dt;car.position.z-=Math.cos(heading)*speed*dt;wheels.forEach(w=>w.rotation.x+=speed*dt*1.8);
+document.querySelector('#speed').textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,'0');document.querySelector('#gear').textContent='GEAR · '+(keys.reverse?'R':speed<-.5?'R':'D');
+}
+const offset=new THREE.Vector3(Math.sin(heading)*10,5.2,Math.cos(heading)*10);const target=car.position.clone().add(offset);camera.position.lerp(target,.09);const look=car.position.clone();look.y+=1.2;camera.lookAt(look);renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script></body></html>
