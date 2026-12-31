@@ -30,7 +30,32 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 scene.add(new THREE.HemisphereLight(0xdcecff,0x59606a,2.1));const sun=new THREE.DirectionalLight(0xffedcf,3);sun.position.set(-80,130,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-120;sun.shadow.camera.right=120;sun.shadow.camera.top=120;sun.shadow.camera.bottom=-120;scene.add(sun);
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const asphalt=mat(0x30353b),side=mat(0x777d82),line=mat(0xe5e0c8),glass=mat(0x142b3b,.2,.5);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),mat(0x59675b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+// Procedural noise textures: deterministic layered grain for asphalt and terrain.
+function makeNoiseTexture(base,amplitude,repeatX,repeatY,seedOffset=0){
+ const size=256,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size);
+ let s=(9321+seedOffset)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=(y*size+x)*4,n=(rnd()-.5)*amplitude;
+  img.data[i]=Math.max(0,Math.min(255,base[0]+n));
+  img.data[i+1]=Math.max(0,Math.min(255,base[1]+n));
+  img.data[i+2]=Math.max(0,Math.min(255,base[2]+n));
+  img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ // Sparse fine aggregate flecks add scale and variation without heavy geometry.
+ for(let i=0;i<1800;i++){const x=rnd()*size,y=rnd()*size,r=.25+rnd()*1.1;
+  ctx.fillStyle=rnd()>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.13)';
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.repeat.set(repeatX,repeatY);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
+}
+const asphaltNoise=makeNoiseTexture([48,53,59],34,48,3,11);
+const terrainNoise=makeNoiseTexture([91,105,87],38,80,80,29);
+asphalt.map=asphaltNoise;asphalt.roughness=.96;
+const terrain=mat(0x59675b,1);terrain.map=terrainNoise;terrain.roughness=1;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),terrain);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(650,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
 const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
 for(let i=-300;i<=300;i+=12){let dash=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.18),line);dash.position.set(i,.03,0);scene.add(dash);let d2=dash.clone();d2.position.set(0,.031,i);d2.rotation.y=Math.PI/2;scene.add(d2)}
