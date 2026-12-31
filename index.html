@@ -171,19 +171,48 @@ const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
 
 
 for(let i=-300;i<=300;i+=12){let dash=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.18),line);dash.position.set(i,.03,0);scene.add(dash);let d2=dash.clone();d2.position.set(0,.031,i);d2.rotation.y=Math.PI/2;scene.add(d2)}
-// City blocks: varied towers, low-rise buildings, windows and roadside trees.
-let seed=9321;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-const buildings= new THREE.Group();scene.add(buildings);
-for(let x=-270;x<=270;x+=30)for(let z=-270;z<=270;z+=30){if(Math.abs(x)<23||Math.abs(z)<23)continue;
- const w=12+rand()*9,d=12+rand()*9,h=7+rand()*38;
- const colors=[0x747d87,0x9b9b95,0x586776,0xb0a99a,0x5d626b];const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(colors[Math.floor(rand()*colors.length)],.85));b.position.set(x+w/2,h/2,z+d/2);b.castShadow=true;b.receiveShadow=true;buildings.add(b);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.3,.35,d+.3),mat(0x343b43));roof.position.set(b.position.x,h+.15,b.position.z);buildings.add(roof);
- const winmat=mat(0x263e50,.3,.25);
- for(let yy=3;yy<h-2;yy+=3.5)for(let xx=-w/2+1.5;xx<w/2-1;xx+=3){for(const face of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.35,.08),winmat);win.position.set(b.position.x+xx,yy,b.position.z+face*(d/2+.05));buildings.add(win)}}
+// Organized city district: regular secondary streets and spacious blocks.
+const cityRoadMat=mat(0x292f35,.98),citySidewalkMat=mat(0x777d80,.96);
+for(let p=-240;p<=240;p+=60){
+ if(p===0)continue;
+ const roadZ=new THREE.Mesh(new THREE.PlaneGeometry(8,540),cityRoadMat);
+ roadZ.rotation.x=-Math.PI/2;roadZ.position.set(p,.012,0);scene.add(roadZ);
+ const roadX=new THREE.Mesh(new THREE.PlaneGeometry(540,8),cityRoadMat);
+ roadX.rotation.x=-Math.PI/2;roadX.position.set(0,.013,p);scene.add(roadX);
+ for(const sideSign of [-1,1]){
+  const sidewalkZ=new THREE.Mesh(new THREE.BoxGeometry(1.35,.12,540),citySidewalkMat);
+  sidewalkZ.position.set(p+sideSign*5,.07,0);scene.add(sidewalkZ);
+  const sidewalkX=new THREE.Mesh(new THREE.BoxGeometry(540,.12,1.35),citySidewalkMat);
+  sidewalkX.position.set(0,.07,p+sideSign*5);scene.add(sidewalkX);
+ }
 }
-const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(rand()-.5)*500,z=(rand()-.5)*500;if(Math.abs(x)<17||Math.abs(z)<17)continue;let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.2,6),trunk);t.position.set(x,1.1,z);scene.add(t);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.5+rand(),7,6),treeMat);crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown)}
-
- // Expanded open world: alpine mountains to the north, dense forest to the west,
+const buildings=new THREE.Group();scene.add(buildings);
+const buildingColors=[0x747d87,0x9b9b95,0x586776,0xb0a99a,0x5d626b,0x77716b];
+const windowMat=mat(0x263e50,.3,.25);
+for(let x=-210;x<=210;x+=60)for(let z=-210;z<=210;z+=60){
+ const w=19+rand()*7,d=19+rand()*7,h=10+rand()*27;
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(buildingColors[Math.floor(rand()*buildingColors.length)],.86));
+ shell.position.set(x,h/2,z);shell.castShadow=true;shell.receiveShadow=true;buildings.add(shell);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.35,d+.5),mat(0x343b43));
+ roof.position.set(x,h+.16,z);buildings.add(roof);
+ for(let yy=3;yy<h-1;yy+=3.8)for(let xx=-w/2+2;xx<w/2-1;xx+=3.5)for(const face of [-1,1]){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.45,.07),windowMat);
+  win.position.set(x+xx,yy,z+face*(d/2+.045));buildings.add(win);
+ }
+}
+// Four small parks mark the edges of the urban district.
+for(const [px,pz] of [[-300,-300],[-300,300],[300,-300],[300,300]]){
+ const park=new THREE.Mesh(new THREE.PlaneGeometry(42,42),mat(0x3b6245,1));
+ park.rotation.x=-Math.PI/2;park.position.set(px,-.005,pz);scene.add(park);
+ for(let i=0;i<8;i++){
+  const tx=px+(rand()-.5)*34,tz=pz+(rand()-.5)*34;
+  const trunkMesh=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,2,6),mat(0x514031));
+  trunkMesh.position.set(tx,1,tz);scene.add(trunkMesh);
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5+rand()*.65,7,6),mat(0x31543d));
+  crown.position.set(tx,2.7,tz);crown.castShadow=true;scene.add(crown);
+ }
+}
+// Expanded open world: alpine mountains to the north, dense forest to the west,
  // and a sandy coast with a broad ocean to the east of the city.
  const sandMat=mat(0xc5b58c,.98),rockMat=mat(0x626b72,1),snowMat=mat(0xd9e1e4,.95);sandMat.normalMap=sandNormal;sandMat.normalScale.set(.48,.48);rockMat.normalMap=rockNormal;rockMat.normalScale.set(1.15,1.15);
  const forestGroundMat=mat(0x344c3a,1),waterMat=new THREE.MeshStandardMaterial({color:0x176b91,roughness:.22,metalness:.12,transparent:true,opacity:.94});
@@ -223,7 +252,7 @@ const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(ra
  const pineTrunkMat=mat(0x49392b),pineMat=mat(0x183d2d,1),pineLightMat=mat(0x28543a,1);
  for(let i=0;i<230;i++){
   const x=-600-rand()*560,z=(rand()-.5)*1120;
-  if(Math.abs(z)<28)continue;
+  if(Math.abs(z)<28||Math.abs(z-130)<18)continue;
   const height=5+rand()*8;
   const trunkMesh=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,height*.42,6),pineTrunkMat);
   trunkMesh.position.set(x,height*.21,z);scene.add(trunkMesh);
