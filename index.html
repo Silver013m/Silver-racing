@@ -166,6 +166,48 @@ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.25),silver);roof.posi
 const wheels=[];for(const x of [-1.08,1.08])for(const z of [-1.42,1.42]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,20),mat(0x111216,.8));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;car.add(wheel);wheels.push(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,12),mat(0xb9bec5,.25,.9));hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub)}
 for(const x of [-.72,.72]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.08),mat(0xf7f0d7,.25));lamp.position.set(x,.9,-2.2);car.add(lamp)}
 car.position.set(0,0,5);
+
+ // Lightweight ambient traffic: vehicles cruise along both city avenues and wrap at map edges.
+ const trafficBodyGeo=new THREE.BoxGeometry(1.85,.62,3.55),trafficCabinGeo=new THREE.BoxGeometry(1.48,.62,1.72);
+ const trafficGlass=mat(0x182b38,.22,.35),trafficDark=mat(0x111318,.8,.05);
+ const trafficColors=[0xc9cdd0,0x263b58,0x8c2924,0xd1b36a,0x3e6657,0x33363d];
+ const traffic=[];
+ let trafficSeed=7819;const trafficRand=()=>{trafficSeed=(trafficSeed*1664525+1013904223)>>>0;return trafficSeed/4294967296};
+ function makeTrafficCar(axis,direction,lane,position,colorIndex){
+  const group=new THREE.Group();
+  const paint=mat(trafficColors[colorIndex%trafficColors.length],.3,.55);
+  const shell=new THREE.Mesh(trafficBodyGeo,paint);shell.position.y=.68;group.add(shell);
+  const cabinPart=new THREE.Mesh(trafficCabinGeo,trafficGlass);cabinPart.position.set(0,1.18,.05);group.add(cabinPart);
+  const roofPart=new THREE.Mesh(new THREE.BoxGeometry(1.42,.1,1.1),paint);roofPart.position.set(0,1.53,.05);group.add(roofPart);
+  for(const sideSign of [-1,1]){
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,12),trafficDark);wheel.rotation.z=Math.PI/2;
+   wheel.position.set(sideSign*.94,.38,-1.05);group.add(wheel);
+   const rearWheel=wheel.clone();rearWheel.position.z=1.05;group.add(rearWheel);
+  }
+  const frontLightMat=new THREE.MeshBasicMaterial({color:0xffedc4});
+  const rearLightMat=new THREE.MeshBasicMaterial({color:0xd52b24});
+  for(const sideSign of [-1,1]){
+   const front=new THREE.Mesh(new THREE.BoxGeometry(.34,.13,.06),frontLightMat);front.position.set(sideSign*.57,.76,-1.79);group.add(front);
+   const rear=new THREE.Mesh(new THREE.BoxGeometry(.34,.13,.06),rearLightMat);rear.position.set(sideSign*.57,.76,1.79);group.add(rear);
+  }
+  if(axis==='x'){group.position.set(position,0,lane);group.rotation.y=direction>0?Math.PI/2:-Math.PI/2;}
+  else{group.position.set(lane,0,position);group.rotation.y=direction>0?Math.PI:0;}
+  scene.add(group);
+  traffic.push({group,axis,direction,speed:5+trafficRand()*5});
+ }
+ for(const axis of ['x','z'])for(const direction of [-1,1])for(let i=0;i<5;i++){
+  const lane=direction>0?-5.3:5.3;
+  makeTrafficCar(axis,direction,lane,-255+i*102+trafficRand()*28,Math.floor(trafficRand()*trafficColors.length));
+ }
+ function updateTraffic(dt){
+  for(const vehicle of traffic){
+   const key=vehicle.axis==='x'?'x':'z';
+   vehicle.group.position[key]+=vehicle.direction*vehicle.speed*dt;
+   if(vehicle.group.position[key]>315)vehicle.group.position[key]=-315;
+   if(vehicle.group.position[key]<-315)vehicle.group.position[key]=315;
+  }
+ }
+
 const keys={left:false,right:false,gas:false,brake:false,reverse:false};const set=(k,v)=>keys[k]=v;
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=e=>{e.preventDefault();set(k,true);btn.classList.add('active')},up=e=>{e.preventDefault();set(k,false);btn.classList.remove('active')};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))});
 const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',KeyR:'reverse'};addEventListener('keydown',e=>{if(map[e.code]){keys[map[e.code]]=true;e.preventDefault()}});addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
@@ -182,7 +224,7 @@ function updateTrafficSignals(){
  }));
 }
 
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);updateTrafficSignals();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);updateTrafficSignals();updateTraffic(dt);
 if(started){const accel=keys.gas?18:keys.reverse?-11:0;speed+=accel*dt;if(keys.brake)speed*=Math.pow(.08,dt);speed*=Math.pow(.985,dt);speed=THREE.MathUtils.clamp(speed,-13,48);const steer=(keys.left?1:0)-(keys.right?1:0);heading+=steer*dt*(.65+Math.abs(speed)*.025)*Math.sign(speed||1);car.rotation.y=heading;car.position.x-=Math.sin(heading)*speed*dt;car.position.z-=Math.cos(heading)*speed*dt;wheels.forEach(w=>w.rotation.x+=speed*dt*1.8);
 document.querySelector('#speed').textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,'0');document.querySelector('#gear').textContent='GEAR · '+(keys.reverse?'R':speed<-.5?'R':'D');
 }
