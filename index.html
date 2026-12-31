@@ -56,7 +56,7 @@ const terrainNoise=makeNoiseTexture([91,105,87],38,80,80,29);
 asphalt.map=asphaltNoise;asphalt.roughness=.96;
 const terrain=mat(0x59675b,1);terrain.map=terrainNoise;terrain.roughness=1;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),terrain);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(1800,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(2400,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
 const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
  // Road wear: subtle tar repairs, worn patches and branching hairline cracks.
  let wearSeed=41723;const wearRand=()=>{wearSeed=(wearSeed*1664525+1013904223)>>>0;return wearSeed/4294967296};
@@ -175,7 +175,7 @@ const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(ra
  }
  // A low causeway keeps the east-west avenue driveable across the coastal water.
  const bridgeDeck=new THREE.Mesh(new THREE.BoxGeometry(650,.42,25),mat(0x555d65,.86));
- bridgeDeck.position.set(1000,.12,0);scene.add(bridgeDeck);
+ bridgeDeck.position.set(1000,-.20,0);scene.add(bridgeDeck);
  const pierMat=mat(0x737b80,.9);
  for(let x=700;x<=1300;x+=65){
   const pier=new THREE.Mesh(new THREE.BoxGeometry(3,3,3),pierMat);pier.position.set(x,-1.25,0);scene.add(pier);
