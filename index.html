@@ -55,8 +55,8 @@ const asphaltNoise=makeNoiseTexture([48,53,59],34,48,3,11);
 const terrainNoise=makeNoiseTexture([91,105,87],38,80,80,29);
 asphalt.map=asphaltNoise;asphalt.roughness=.96;
 const terrain=mat(0x59675b,1);terrain.map=terrainNoise;terrain.roughness=1;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),terrain);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(650,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),terrain);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(1800,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
 const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
  // Road wear: subtle tar repairs, worn patches and branching hairline cracks.
  let wearSeed=41723;const wearRand=()=>{wearSeed=(wearSeed*1664525+1013904223)>>>0;return wearSeed/4294967296};
@@ -157,6 +157,69 @@ for(let x=-270;x<=270;x+=30)for(let z=-270;z<=270;z+=30){if(Math.abs(x)<23||Math
  for(let yy=3;yy<h-2;yy+=3.5)for(let xx=-w/2+1.5;xx<w/2-1;xx+=3){for(const face of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.35,.08),winmat);win.position.set(b.position.x+xx,yy,b.position.z+face*(d/2+.05));buildings.add(win)}}
 }
 const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(rand()-.5)*500,z=(rand()-.5)*500;if(Math.abs(x)<17||Math.abs(z)<17)continue;let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.2,6),trunk);t.position.set(x,1.1,z);scene.add(t);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.5+rand(),7,6),treeMat);crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown)}
+
+ // Expanded open world: alpine mountains to the north, dense forest to the west,
+ // and a sandy coast with a broad ocean to the east of the city.
+ const sandMat=mat(0xc5b58c,.98),rockMat=mat(0x626b72,1),snowMat=mat(0xd9e1e4,.95);
+ const forestGroundMat=mat(0x344c3a,1),waterMat=new THREE.MeshStandardMaterial({color:0x176b91,roughness:.22,metalness:.12,transparent:true,opacity:.94});
+ // Coastal sand shelf and ocean basin.
+ const beach=new THREE.Mesh(new THREE.PlaneGeometry(280,1500),sandMat);
+ beach.rotation.x=-Math.PI/2;beach.position.set(700,-.055,0);scene.add(beach);
+ const ocean=new THREE.Mesh(new THREE.PlaneGeometry(1100,1700),waterMat);
+ ocean.rotation.x=-Math.PI/2;ocean.position.set(1320,-.22,0);scene.add(ocean);
+ // Subtle wave bands catch the light and make the sea readable on mobile.
+ const waveMat=new THREE.MeshBasicMaterial({color:0x75b9cb,transparent:true,opacity:.18});
+ for(let i=0;i<34;i++){
+  const wave=new THREE.Mesh(new THREE.BoxGeometry(1.5+rand()*5,.012,.16),waveMat);
+  wave.position.set(820+rand()*980,-.17,(rand()-.5)*1550);wave.rotation.y=(rand()-.5)*.12;scene.add(wave);
+ }
+ // A low causeway keeps the east-west avenue driveable across the coastal water.
+ const bridgeDeck=new THREE.Mesh(new THREE.BoxGeometry(650,.42,25),mat(0x555d65,.86));
+ bridgeDeck.position.set(1000,.12,0);scene.add(bridgeDeck);
+ const pierMat=mat(0x737b80,.9);
+ for(let x=700;x<=1300;x+=65){
+  const pier=new THREE.Mesh(new THREE.BoxGeometry(3,3,3),pierMat);pier.position.set(x,-1.25,0);scene.add(pier);
+ }
+ // Mountain range with layered rocky slopes and pale high peaks.
+ const mountainPositions=[[-520,-690,150,235],[-300,-850,190,300],[-40,-760,145,220],[220,-900,210,320],[480,-720,165,250]];
+ for(let i=0;i<mountainPositions.length;i++){
+  const [mx,mz,r,h]=mountainPositions[i];
+  const mountain=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,3),rockMat);
+  mountain.position.set(mx,h*.43,mz);mountain.rotation.y=i*.37;mountain.castShadow=true;mountain.receiveShadow=true;scene.add(mountain);
+  const snowCap=new THREE.Mesh(new THREE.ConeGeometry(r*.38,h*.34,7,1),snowMat);
+  snowCap.position.set(mx,h*.84,mz);snowCap.rotation.y=i*.37;scene.add(snowCap);
+  // Foothill ridges soften the transition from city to mountain terrain.
+  const foothill=new THREE.Mesh(new THREE.ConeGeometry(r*1.35,h*.42,8,2),mat(0x68765f,1));
+  foothill.position.set(mx+35,h*.18,mz+115);foothill.rotation.y=i*.22;scene.add(foothill);
+ }
+ // Forest reserve on the western edge: darker ground, conifers and clearings.
+ const forestFloor=new THREE.Mesh(new THREE.PlaneGeometry(650,1250),forestGroundMat);
+ forestFloor.rotation.x=-Math.PI/2;forestFloor.position.set(-850,-.045,0);scene.add(forestFloor);
+ const pineTrunkMat=mat(0x49392b),pineMat=mat(0x183d2d,1),pineLightMat=mat(0x28543a,1);
+ for(let i=0;i<230;i++){
+  const x=-600-rand()*560,z=(rand()-.5)*1120;
+  if(Math.abs(z)<28)continue;
+  const height=5+rand()*8;
+  const trunkMesh=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,height*.42,6),pineTrunkMat);
+  trunkMesh.position.set(x,height*.21,z);scene.add(trunkMesh);
+  const crown1=new THREE.Mesh(new THREE.ConeGeometry(1.5+rand()*1.1,height*.48,7),pineMat);
+  crown1.position.set(x,height*.52,z);crown1.castShadow=true;scene.add(crown1);
+  const crown2=new THREE.Mesh(new THREE.ConeGeometry(1.1+rand()*.8,height*.38,7),pineLightMat);
+  crown2.position.set(x,height*.78,z);scene.add(crown2);
+ }
+ // Small clearings and a forest-edge dirt track make the reserve feel explorable.
+ const dirtMat=mat(0x79694f,1);
+ const forestTrack=new THREE.Mesh(new THREE.PlaneGeometry(520,8),dirtMat);
+ forestTrack.rotation.x=-Math.PI/2;forestTrack.rotation.z=-.12;forestTrack.position.set(-850,.015,130);scene.add(forestTrack);
+ // Scenic roadside markers at the exits from the city.
+ const signPostMat=mat(0x3b4146,.65,.45),signFaceMat=mat(0x183b35,.75);
+ function scenicSign(x,z,labelColor){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.4,6),signPostMat);post.position.set(x,1.2,z);scene.add(post);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(2.2,.9,.13),signFaceMat);board.position.set(x,2.25,z);scene.add(board);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.55,.09,.15),mat(labelColor));stripe.position.set(x,2.25,z-.08);scene.add(stripe);
+ }
+ scenicSign(340,-18,0x8bc4e0);scenicSign(-340,18,0x7bc27a);scenicSign(18,-340,0xe3e7ed);
+
 // Silver sports coupe assembled from simple 3D body parts.
 const car=new THREE.Group();scene.add(car);const silver=mat(0xb9c2ca,.24,.82),dark=mat(0x101820,.24,.35);
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.62,4.35),silver);body.position.y=.78;body.castShadow=true;car.add(body);
