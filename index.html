@@ -78,8 +78,8 @@ const rockNormal=makeProceduralNormalTexture(5,5,3.5,47);
 const sandNormal=makeProceduralNormalTexture(24,18,1.1,63);
 const asphaltNoise=makeNoiseTexture([48,53,59],34,48,3,11);
 const terrainNoise=makeNoiseTexture([91,105,87],38,80,80,29);
-asphalt.map=asphaltNoise;asphalt.normalMap=asphaltNormal;asphalt.normalScale.set(.42,.42);asphalt.roughness=.96;
-const terrain=mat(0x59675b,1);terrain.map=terrainNoise;terrain.normalMap=terrainNormal;terrain.normalScale.set(.32,.32);terrain.roughness=1;
+asphalt.map=asphaltNoise;asphalt.normalMap=asphaltNormal;asphalt.normalScale.set(1.25,1.25);asphalt.roughness=.96;
+const terrain=mat(0x59675b,1);terrain.map=terrainNoise;terrain.normalMap=terrainNormal;terrain.normalScale.set(.85,.85);terrain.roughness=1;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),terrain);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(2400,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
 const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
@@ -185,7 +185,7 @@ const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(ra
 
  // Expanded open world: alpine mountains to the north, dense forest to the west,
  // and a sandy coast with a broad ocean to the east of the city.
- const sandMat=mat(0xc5b58c,.98),rockMat=mat(0x626b72,1),snowMat=mat(0xd9e1e4,.95);sandMat.normalMap=sandNormal;sandMat.normalScale.set(.18,.18);rockMat.normalMap=rockNormal;rockMat.normalScale.set(.5,.5);
+ const sandMat=mat(0xc5b58c,.98),rockMat=mat(0x626b72,1),snowMat=mat(0xd9e1e4,.95);sandMat.normalMap=sandNormal;sandMat.normalScale.set(.48,.48);rockMat.normalMap=rockNormal;rockMat.normalScale.set(1.15,1.15);
  const forestGroundMat=mat(0x344c3a,1),waterMat=new THREE.MeshStandardMaterial({color:0x176b91,roughness:.22,metalness:.12,transparent:true,opacity:.94});
  // Coastal sand shelf and ocean basin.
  const beach=new THREE.Mesh(new THREE.PlaneGeometry(280,1500),sandMat);
@@ -266,8 +266,8 @@ const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(ra
   const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
   return curve;
  }
- const scenicRoadMat=new THREE.MeshStandardMaterial({color:0x353a3f,roughness:.98,map:asphaltNoise});
- const dirtRoadMat=new THREE.MeshStandardMaterial({color:0x79694f,roughness:1});
+ const scenicRoadMat=new THREE.MeshStandardMaterial({color:0x353a3f,roughness:.98,map:asphaltNoise,normalMap:asphaltNormal,normalScale:new THREE.Vector2(1.25,1.25)});
+ const dirtRoadMat=new THREE.MeshStandardMaterial({color:0x79694f,roughness:1,normalMap:terrainNormal,normalScale:new THREE.Vector2(.7,.7)});
  const roadEdgeMat=mat(0xc0bda9,.95);
  // Forest loop: leaves the western city avenue, winds through the pines and returns.
  const forestRoute=addRibbonRoad([[-280,0],[-380,22],[-500,70],[-650,145],[-790,210],[-940,190],[-1030,100],[-1020,-35],[-900,-125],[-740,-115],[-610,-55],[-500,-15],[-280,0]],10,scenicRoadMat,.065,260);
