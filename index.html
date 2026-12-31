@@ -220,6 +220,79 @@ const treeMat=mat(0x31543d),trunk=mat(0x514031);for(let i=0;i<100;i++){let x=(ra
  }
  scenicSign(340,-18,0x8bc4e0);scenicSign(-340,18,0x7bc27a);scenicSign(18,-340,0xe3e7ed);
 
+
+ // Scenic drive network: continuous ribbon roads connect the city to each new biome.
+ // The mesh follows smooth curves and stays just above the ground for reliable visibility.
+ function addRibbonRoad(points,width,material,y=.055,segments=220){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],y,p[1])));
+  const vertices=[],uvs=[],indices=[];
+  for(let i=0;i<=segments;i++){
+   const t=i/segments,p=curve.getPoint(t),tangent=curve.getTangent(t);
+   const sideVec=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+   vertices.push(p.x+sideVec.x*width/2,p.y,p.z+sideVec.z*width/2);
+   vertices.push(p.x-sideVec.x*width/2,p.y,p.z-sideVec.z*width/2);
+   uvs.push(0,t*18,1,t*18);
+   if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
+  return curve;
+ }
+ const scenicRoadMat=new THREE.MeshStandardMaterial({color:0x353a3f,roughness:.98,map:asphaltNoise});
+ const dirtRoadMat=new THREE.MeshStandardMaterial({color:0x79694f,roughness:1});
+ const roadEdgeMat=mat(0xc0bda9,.95);
+ // Forest loop: leaves the western city avenue, winds through the pines and returns.
+ const forestRoute=addRibbonRoad([[-280,0],[-380,22],[-500,70],[-650,145],[-790,210],[-940,190],[-1030,100],[-1020,-35],[-900,-125],[-740,-115],[-610,-55],[-500,-15],[-280,0]],10,scenicRoadMat,.065,260);
+ // Mountain foothill route: a long scenic bend around the foothills and a high lookout.
+ const mountainRoute=addRibbonRoad([[0,-280],[-55,-365],[-150,-445],[-285,-500],[-430,-535],[-570,-600],[-675,-710],[-650,-825],[-545,-900],[-400,-930],[-275,-875],[-190,-790],[-100,-690],[0,-610],[95,-520],[145,-420],[0,-280]],9,scenicRoadMat,.07,300);
+ // Coastal promenade follows the beach edge and joins the causeway.
+ const coastRoute=addRibbonRoad([[560,115],[650,170],[760,205],[900,220],[1050,205],[1180,160],[1260,95],[1290,25],[1240,-55],[1140,-100],[1000,-110],[860,-80],[740,-20],[650,55],[560,115]],8,scenicRoadMat,.075,260);
+ // Pale edge lines make the narrower scenic roads legible at speed.
+ function addRoadEdge(curve,width,y=.09){
+  for(const sign of [-1,1]){
+   const pts=[];
+   for(let i=0;i<=180;i++){
+    const p=curve.getPoint(i/180),t=curve.getTangent(i/180);
+    const n=new THREE.Vector3(-t.z,0,t.x).normalize();
+    pts.push(new THREE.Vector3(p.x+n.x*(width/2-.22)*sign,y,p.z+n.z*(width/2-.22)*sign));
+   }
+   const g=new THREE.BufferGeometry().setFromPoints(pts);
+   const edge=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xd5d0b9,transparent:true,opacity:.65}));
+   scene.add(edge);
+  }
+ }
+ addRoadEdge(forestRoute,10);addRoadEdge(mountainRoute,9);addRoadEdge(coastRoute,8);
+ // Timber and steel guardrails protect exposed bends on the mountain and coastal drives.
+ const railMat=mat(0x69747b,.48,.72),railPostGeo=new THREE.BoxGeometry(.13,.9,.13),railBeamGeo=new THREE.BoxGeometry(.16,.18,2.4);
+ function addGuardrail(points,offset=5){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],.55,p[1])));
+  for(let i=0;i<curve.getLength();i+=2.4){
+   const t=i/curve.getLength(),p=curve.getPoint(t),tan=curve.getTangent(t);
+   const n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+   const post=new THREE.Mesh(railPostGeo,railMat);post.position.set(p.x+n.x*offset,.45,p.z+n.z*offset);scene.add(post);
+  }
+  for(let i=0;i<points.length-1;i++){
+   const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+   const beam=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,len),railMat);
+   beam.position.set((a[0]+b[0])/2,.82,(a[1]+b[1])/2);
+   beam.rotation.y=Math.atan2(dx,dz);scene.add(beam);
+  }
+ }
+ addGuardrail([[-430,-535],[-570,-600],[-675,-710],[-650,-825],[-545,-900]],5.2);
+ addGuardrail([[900,220],[1050,205],[1180,160],[1260,95]],4.8);
+ // Scenic viewpoints and small roadside rest stops.
+ const lookoutMat=mat(0x8c969b,.72,.35),woodMat=mat(0x76563b,.92);
+ function addLookout(x,z){
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(8,8,.35,18),lookoutMat);pad.position.set(x,.12,z);scene.add(pad);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.18,1.3,.18),woodMat);post.position.set(x, .85,z);scene.add(post);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(1.4,.8,4),woodMat);roof.position.set(x,1.85,z);scene.add(roof);
+  for(let a=0;a<8;a++){const ang=a*Math.PI/4;const bollard=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.8,6),roadEdgeMat);bollard.position.set(x+Math.cos(ang)*7,.4,z+Math.sin(ang)*7);scene.add(bollard);}
+ }
+ addLookout(-545,-900);addLookout(1160,210);
+
 // Silver sports coupe assembled from simple 3D body parts.
 const car=new THREE.Group();scene.add(car);const silver=mat(0xb9c2ca,.24,.82),dark=mat(0x101820,.24,.35);
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.62,4.35),silver);body.position.y=.78;body.castShadow=true;car.add(body);
