@@ -87,6 +87,33 @@ const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
  }
  addRoadWear('x');addRoadWear('z');
 
+ // Sidewalks, raised curbs and pedestrian crossings at the main intersection.
+ const sidewalkMat=mat(0x85898a,.94),curbMat=mat(0xb7b8b2,.9),crosswalkMat=new THREE.MeshBasicMaterial({color:0xe9e7dc});
+ const sidewalkGeoX=new THREE.BoxGeometry(650,.18,3.2),sidewalkGeoZ=new THREE.BoxGeometry(3.2,.18,650);
+ const curbGeoX=new THREE.BoxGeometry(650,.28,.34),curbGeoZ=new THREE.BoxGeometry(.34,.28,650);
+ for(const sideSign of [-1,1]){
+  const sx=new THREE.Mesh(sidewalkGeoX,sidewalkMat);sx.position.set(0,.02,sideSign*13.15);sx.receiveShadow=true;scene.add(sx);
+  const sz=new THREE.Mesh(sidewalkGeoZ,sidewalkMat);sz.position.set(sideSign*13.15,.02,0);sz.receiveShadow=true;scene.add(sz);
+  const cx=new THREE.Mesh(curbGeoX,curbMat);cx.position.set(0,.14,sideSign*11.18);scene.add(cx);
+  const cz=new THREE.Mesh(curbGeoZ,curbMat);cz.position.set(sideSign*11.18,.14,0);scene.add(cz);
+ }
+ // Zebra crossings on all four approaches; shared geometry keeps draw calls modest.
+ const stripeGeoX=new THREE.BoxGeometry(.82,.035,1.05),stripeGeoZ=new THREE.BoxGeometry(1.05,.035,.82);
+ for(const approach of [-1,1]){
+  for(let i=0;i<8;i++){
+   const offset=-7.2+i*2.05;
+   const a=new THREE.Mesh(stripeGeoX,crosswalkMat);a.position.set(approach*8.15,.045,offset);scene.add(a);
+   const b=new THREE.Mesh(stripeGeoZ,crosswalkMat);b.position.set(offset,.045,approach*8.15);scene.add(b);
+  }
+ }
+ // Stop bars before each pedestrian crossing.
+ const stopGeoX=new THREE.BoxGeometry(.22,.035,16.5),stopGeoZ=new THREE.BoxGeometry(16.5,.035,.22);
+ for(const approach of [-1,1]){
+  const a=new THREE.Mesh(stopGeoX,line);a.position.set(approach*5.9,.046,0);scene.add(a);
+  const b=new THREE.Mesh(stopGeoZ,line);b.position.set(0,.046,approach*5.9);scene.add(b);
+ }
+
+
 for(let i=-300;i<=300;i+=12){let dash=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.18),line);dash.position.set(i,.03,0);scene.add(dash);let d2=dash.clone();d2.position.set(0,.031,i);d2.rotation.y=Math.PI/2;scene.add(d2)}
 // City blocks: varied towers, low-rise buildings, windows and roadside trees.
 let seed=9321;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
