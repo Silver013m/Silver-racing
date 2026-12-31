@@ -239,6 +239,7 @@ car.position.set(0,0,5);
    if(vehicle.group.position[key]<-315)vehicle.group.position[key]=315;
   }
   // Low-cost player/traffic collision response in the XZ plane.
+  if(!started)return;
   for(const vehicle of traffic){
    const dx=car.position.x-vehicle.group.position.x,dz=car.position.z-vehicle.group.position.z;
    const distance=Math.hypot(dx,dz);
