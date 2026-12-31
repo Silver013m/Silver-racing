@@ -58,6 +58,35 @@ const terrain=mat(0x59675b,1);terrain.map=terrainNoise;terrain.roughness=1;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),terrain);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(650,22),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
 const road2=road.clone();road2.rotation.z=Math.PI/2;scene.add(road2);
+ // Road wear: subtle tar repairs, worn patches and branching hairline cracks.
+ let wearSeed=41723;const wearRand=()=>{wearSeed=(wearSeed*1664525+1013904223)>>>0;return wearSeed/4294967296};
+ const patchMat=new THREE.MeshBasicMaterial({color:0x171b20,transparent:true,opacity:.22,depthWrite:false});
+ const crackMat=new THREE.MeshBasicMaterial({color:0x111419,transparent:true,opacity:.48,depthWrite:false});
+ const repairMat=new THREE.MeshBasicMaterial({color:0x777a78,transparent:true,opacity:.10,depthWrite:false});
+ function addRoadWear(axis){
+  for(let i=0;i<34;i++){
+   const along=(wearRand()-.5)*600,across=(wearRand()-.5)*15;
+   const patch=new THREE.Mesh(new THREE.CircleGeometry(1,7),wearRand()>.25?patchMat:repairMat);
+   patch.rotation.x=-Math.PI/2;patch.rotation.z=wearRand()*Math.PI;
+   patch.scale.set(.35+wearRand()*1.25,.18+wearRand()*.55,1);
+   patch.position.set(axis==='x'?along:across,.018,axis==='x'?across:along);scene.add(patch);
+  }
+  for(let i=0;i<48;i++){
+   const along=(wearRand()-.5)*590,across=(wearRand()-.5)*16;
+   const x=axis==='x'?along:across,z=axis==='x'?across:along;
+   const angle=wearRand()*Math.PI;
+   const length=.28+wearRand()*.8;
+   const crack=new THREE.Mesh(new THREE.BoxGeometry(length,.012,.025+wearRand()*.025),crackMat);
+   crack.position.set(x,.025,z);crack.rotation.y=angle;scene.add(crack);
+   if(i%3===0){
+    const branch=new THREE.Mesh(new THREE.BoxGeometry(length*.38,.012,.022),crackMat);
+    branch.position.set(x+Math.cos(angle)*length*.28,.026,z-Math.sin(angle)*length*.28);
+    branch.rotation.y=angle+(wearRand()-.5)*1.1;scene.add(branch);
+   }
+  }
+ }
+ addRoadWear('x');addRoadWear('z');
+
 for(let i=-300;i<=300;i+=12){let dash=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.18),line);dash.position.set(i,.03,0);scene.add(dash);let d2=dash.clone();d2.position.set(0,.031,i);d2.rotation.y=Math.PI/2;scene.add(d2)}
 // City blocks: varied towers, low-rise buildings, windows and roadside trees.
 let seed=9321;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
